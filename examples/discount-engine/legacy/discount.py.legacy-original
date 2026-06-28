@@ -1,0 +1,54 @@
+# LEGACY ORIGINAL — the "before" snapshot of discount.py, kept for reference.
+# The live, refactored file is discount.py next to this one.
+
+class DiscountEngine:
+    # One class doing too many things: discount logic + receipt formatting +
+    # currency conversion. Classic god class + switch-on-type + long params.
+
+    def calculate(self, customer_type, amount):
+        # switch-on-type smell: many branches, each is "an algorithm".
+        if customer_type == "regular":
+            return amount  # regulars get nothing
+        elif customer_type == "silver":
+            # silver: 10% but weird quirk — rounds DOWN to nearest 5
+            raw = amount * 0.9
+            return int(raw // 5 * 5)
+        elif customer_type == "gold":
+            # gold: 20% with a 100-voucher bonus for big orders
+            discounted = amount * 0.8
+            if amount > 500:
+                discounted -= 100
+            return discounted
+        elif customer_type == "vip":
+            # vip: 30% but never below 50 (known floor quirk — preserved)
+            discounted = amount * 0.7
+            return max(discounted, 50.0)
+        else:
+            # unknown: legacy behavior is to silently return full amount
+            return amount
+
+    def format_receipt(self, amount, currency, country, lang, dry_run, retries):
+        # long-parameter-list smell (6 params). Hard to read, easy to misuse.
+        symbol = {"EUR": "€", "USD": "$", "GBP": "£"}.get(currency, "?")
+        prefix = "[DRY] " if dry_run else ""
+        label = {"IT": "Totale", "US": "Total", "GB": "Total"}.get(country, "Total")
+        if lang == "it":
+            label = "Totale"
+        elif lang == "en":
+            label = "Total"
+        # retry counter used only for logging that nobody reads
+        return f"{prefix}{label}: {symbol}{amount:.2f} (retries={retries})"
+
+    def convert(self, amount, from_currency, to_currency):
+        # table hardcoded, rates inconsistent and stale — that's the legacy reality
+        rates = {
+            ("USD", "EUR"): 0.92,
+            ("EUR", "USD"): 1.09,
+            ("USD", "GBP"): 0.79,
+            ("GBP", "USD"): 1.27,
+            ("EUR", "GBP"): 0.86,
+            ("GBP", "EUR"): 1.16,
+        }
+        if from_currency == to_currency:
+            return amount
+        return amount * rates[(from_currency, to_currency)]
