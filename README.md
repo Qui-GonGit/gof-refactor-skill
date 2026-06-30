@@ -18,6 +18,38 @@ The skill enforces a safety-first contract:
 5. **Apply** — small surgical edits; tests must remain green at every step.
 6. **Verify** — full suite green, smell diff, behaviour preserved.
 
+### The refactoring flow
+
+![The refactoring flow: legacy code → analyze → characterization tests (safety gate) → diagnose → propose → apply hop-by-hop → verify](assets/Refactoring.png)
+
+The highlighted node is the non-negotiable safety gate: **no green tests, no refactor.**
+Every loop in *Apply* keeps the suite green hop-by-hop — a red test is
+reverted before anything moves forward.
+
+## Tip — start small to save tokens
+
+This skill is thorough: it reads the target code, writes characterization
+tests, diagnoses smells, proposes a plan, and applies edits hop-by-hop. That's
+a lot of context, and refactoring a huge file in one go burns tokens fast and
+*also* raises the chance the agent loses track of behavior.
+
+To keep token usage and risk low:
+
+- **Feed it the smallest meaningful slice first** — one method, one class, or
+  one module at a time — e.g. `Refactor DiscountEngine.calculate(...)` rather
+  than *"refactor the whole `pricing/` folder"*.
+- **Each green slice is a checkpoint**: once its characterization tests are
+  green and the refactor is applied, the context for that slice can be dropped
+  and the next slice started fresh.
+- **One pattern per slice** keeps diagnosis, the before/after plan, and the
+  edit diff small and reviewable.
+- **Avoid dumping an entire repo** into the prompt; the smell scanner
+  (`./scripts/detect-smells.sh`) can triage many files cheaply *before* you
+  decide which slice is worth a full refactor.
+
+Think of it as: *scan → pick one slice → pin → refactor → verify → move on.*
+Small steps keep both your token bill and the blast radius small.
+
 ## Why tests first
 
 A refactor without a green regression net is a gamble. Pinning the current
@@ -26,24 +58,82 @@ observable output didn't change.
 
 ## Install
 
-### Global (all projects)
+The skill ships as a directory with a `SKILL.md` (the [Agent Skills](https://agentskills.io)
+format), so it works in any agent that discovers skills by scanning for
+`SKILL.md`. Pick your agent below.
+
+### pi
+
+Pi discovers directories containing a `SKILL.md` under its skills locations.
+
+Global (all projects):
 ```bash
 git clone <this-repo> ~/.pi/agent/skills/gof-refactor
 ```
 
-### Per-project
+Per-project:
 ```bash
 git clone <this-repo> .pi/skills/gof-refactor
 ```
 
-Pi discovers directories containing a `SKILL.md`, so as soon as the directory
-is in a skills location the `gof-refactor` skill is available.
-
-### Verify it loaded
+Verify it loaded:
 ```bash
 pi
 # inside pi:  /skill:gof-refactor
 ```
+
+### Claude Code
+
+Claude Code reads skills from `.claude/skills/` (project) and
+`~/.claude/skills/` (personal/user). They use the same `SKILL.md`
+frontmatter (`name` + `description`), so the repo drops in unmodified.
+
+Personal (all your projects):
+```bash
+git clone <this-repo> ~/.claude/skills/gof-refactor
+```
+
+Per-project (committed to the repo, shared with the team):
+```bash
+git clone <this-repo> .claude/skills/gof-refactor
+```
+
+Verify it loaded — inside a Claude Code session run:
+```bash
+/skill gof-refactor
+# or just describe the task and let Claude match the description
+```
+
+### OpenAI Codex (codex CLI)
+
+Codex doesn't ship a `SKILL.md` skill-discovery system; it is driven by
+`AGENTS.md` instruction files (project-level) and `~/.codex/` config. The
+reliable way to use this skill with Codex is to **point an `AGENTS.md` at it**
+so the workflow becomes part of Codex's standing instructions.
+
+Per-project (committed):
+```bash
+git clone <this-repo> .skills/gof-refactor
+cat >> AGENTS.md <<'EOF'
+
+## Refactoring workflow
+
+When asked to refactor or modernize object-oriented code, follow the
+contract in `.skills/gof-refactor/SKILL.md` verbatim: analyze → write
+characterization tests and get them green (SAFETY GATE, mandatory) →
+diagnose smells → propose before/after → apply hop-by-hop keeping tests
+green → verify. Never refactor before a green test net exists.
+EOF
+```
+
+Personal (across projects, via the global `AGENTS.md` Codex merges in):
+```bash
+git clone <this-repo> ~/.codex/skills/gof-refactor
+# then reference it from your ~/.codex/AGENTS.md as shown above
+```
+
+> Note: Codex will not invoke the skill by name — the `AGENTS.md` text above
+> makes its workflow part of Codex's standing instructions.
 
 ## Layout
 
