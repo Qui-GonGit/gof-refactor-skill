@@ -5,6 +5,11 @@ skill that **refactors legacy object-oriented code using Gang of Four design
 patterns — but only after pinning the current behaviour with characterization
 tests**.
 
+**Optimised for TypeScript, Java, and Python** (language-specific pattern
+skeletons ship in `templates/`; the worked example is in Python). Other OOP
+languages (C#, Kotlin, PHP, …) work too — the patterns are language-agnostic in
+spirit, the agent just adapts them to the host language's idioms.
+
 ## What it does
 
 The skill enforces a safety-first contract:
