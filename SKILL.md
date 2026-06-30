@@ -44,9 +44,17 @@ Load this skill when ANY of these apply:
 3. **Preserve behavior.** Public API and observable output must not change.
    If a test must change, either the test was wrong (delete/rewrite it, get
    green again, explain why) or the refactor changed behavior (don't).
-4. **Propose before applying.** Always present the diagnosis + intended
-   pattern to the user. Wait for approval unless the user asked for autonomous
-   refactoring.
+4. **Propose before applying — always ask permission.** Always present the
+   diagnosis + intended pattern to the user and **wait for explicit approval
+   before any refactor begins or before each apply hop.** This is
+   unconditional: even if the user says "autonomous", "just do it", "yolo", or
+   asks you to refactor without prompting, you MUST still stop at Phase 4 and
+   get a per-change (or per-session) **yes** before touching code. The only
+   work you may do without asking is read-only: analysis (Phase 1) and writing
+   characterization tests (Phase 2) — because Phase 2 *pins* behavior, it does
+   not change it. Tell the user they can revoke this gate any time by saying
+   "apply without asking" for the rest of the session, in which case you still
+   keep tests green at every hop but no longer pause for approval.
 5. **Don't over-engineer.** Only introduce a pattern when it removes a real
    smell. Patterns are tools, not trophies.
 6. **Keep it language-agnostic in spirit, idiomatic in code.** Adapt the
@@ -115,10 +123,22 @@ God class    → Facade         → ...              → PaymentService.java
 switch type  → Strategy       → ...              → Discount.java + /strategies
 ```
 
-Show a tiny **before/after** sketch for the most impactful change. Ask the
-user to confirm before applying (unless autonomous mode requested).
+Show a tiny **before/after** sketch for the most impactful change. Then
+**stop and wait for explicit approval** — this is the gate before Phase 5.
+Do NOT proceed to apply on your own initiative, regardless of any
+"autonomous"/"just do it" wording in the original request. Acceptable
+approvals: a clear "yes"/"go"/"apply"/"vai" from the user, or a standing
+"apply without asking for this session" which waives the gate for the rest of
+the session only. If approval is partial (e.g. "only the Strategy, not the
+Parameter Object"), apply only what was approved.
 
 ### Phase 5 — Apply (tests must stay GREEN at every hop)
+
+**Gate per hop (unless the user waived approval for the session):** before each
+step, state what you are about to change and wait for a green light. This is a
+finer-grained repeat of the Phase 4 gate, so the user can stop a multi-hop
+refactor partway. If the user already said "apply without asking for this
+session", skip this per-hop prompt but keep all other safeguards.
 
 Apply the refactor step by step. For each step:
 

@@ -22,9 +22,11 @@ The skill enforces a safety-first contract:
 
 ![The refactoring flow: legacy code → analyze → characterization tests (safety gate) → diagnose → propose → apply hop-by-hop → verify](assets/Refactoring.png)
 
-The highlighted node is the non-negotiable safety gate: **no green tests, no refactor.**
-Every loop in *Apply* keeps the suite green hop-by-hop — a red test is
-reverted before anything moves forward.
+The highlighted node is the non-negotiable safety gate: **no green tests, no
+refactor.** Every loop in *Apply* keeps the suite green hop-by-hop — a red
+test is reverted before anything moves forward. The skill also **always
+asks permission before refactoring** (Phase 4 approval gate, unconditional —
+even when the user requests "autonomous" mode).
 
 ## Tip — start small to save tokens
 
